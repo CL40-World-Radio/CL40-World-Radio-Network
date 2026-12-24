@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CL40 World Radio — 2.3 GHz Global Broadcast Receiver (100,000+ Channels)</title>
+  <meta name="theme-color" content="#07090e">
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: #0f131d;
+      --border: #1e2638;
+      --accent: #38bdf8;
+      --red: #ef4444;
+      --green: #10b981;
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 1rem; }
+    .console { width: 100%; max-width: 880px; background: var(--panel); border: 1px solid var(--border); border-radius: 22px; padding: 1.5rem; box-shadow: 0 25px 60px rgba(0,0,0,0.85); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1rem; gap: 0.75rem; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 0.85rem; }
+    .logo-img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; border: 1px solid var(--accent); flex-shrink: 0; }
+    .title-area h1 { font-size: 1.18rem; font-weight: 800; letter-spacing: 0.4px; }
+    .title-area p { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .on-air { display: inline-flex; align-items: center; gap: 6px; background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.3); font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); animation: blink 1s infinite; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+    @media (max-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: #080b12; border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.75rem; }
+    .metric-num { font-family: monospace; font-size: 0.92rem; font-weight: 800; color: var(--accent); }
+    .metric-lbl { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 1px; }
+
+    .tuner-display { background: #06080c; border: 1px solid var(--border); border-radius: 16px; padding: 1.15rem; margin-bottom: 1rem; }
+    .freq-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; gap: 0.5rem; flex-wrap: wrap; }
+    .freq-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 2.25rem; font-weight: 800; color: var(--accent); letter-spacing: -1px; }
+    .freq-unit { font-size: 0.88rem; color: var(--gold); font-weight: 700; margin-left: 5px; }
+    .station-meta { text-align: right; }
+    .station-meta .st-name { font-size: 0.96rem; font-weight: 700; color: #fff; }
+    .station-meta .st-loc { font-size: 0.75rem; color: var(--green); }
+
+    .dial-wrap { margin: 0.7rem 0; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 6px; background: #1e293b; border-radius: 4px; }
+    .scale-marks { display: flex; justify-content: space-between; font-family: monospace; font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+
+    canvas { width: 100%; height: 64px; background: #090c12; border-radius: 10px; border: 1px solid #161d2b; margin-top: 0.75rem; display: block; }
+
+    .controls { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .btn { cursor: pointer; border: none; border-radius: 10px; padding: 0.68rem 0.95rem; font-weight: 700; font-size: 0.82rem; transition: 0.15s; }
+    .btn-play { background: var(--accent); color: #05080f; flex: 1; min-width: 150px; }
+    .btn-nav { background: #172033; color: #fff; border: 1px solid var(--border); }
+    .btn-nav:hover { border-color: var(--accent); }
+    .btn-stop { background: #1e293b; color: #fff; }
+    .btn-noise { background: #172033; color: var(--muted); border: 1px solid var(--border); }
+    .btn-noise.active { color: var(--green); border-color: var(--green); }
+
+    .filter-row { display: flex; gap: 0.45rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 190px; background: #06080c; border: 1px solid var(--border); color: #fff; padding: 0.58rem 0.8rem; border-radius: 9px; font-size: 0.83rem; outline: none; }
+    .search-box:focus { border-color: var(--accent); }
+    .btn-dir { background: #172033; color: var(--accent); border: 1px solid rgba(56,189,248,0.35); padding: 0.58rem 0.85rem; border-radius: 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .btn-dir:hover { background: var(--accent); color: #05080f; }
+
+    .tabs-wrap { display: flex; gap: 0.38rem; margin-bottom: 0.85rem; flex-wrap: wrap; }
+    .pill { background: #0a0d14; color: var(--muted); border: 1px solid var(--border); padding: 0.44rem 0.68rem; border-radius: 9px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .pill.active { background: var(--accent); color: #05080f; border-color: var(--accent); }
+
+    .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 0.5rem; margin-bottom: 1.15rem; max-height: 380px; overflow-y: auto; padding-right: 3px; }
+    .preset-card { background: #0a0d14; border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem; cursor: pointer; text-align: left; transition: 0.15s; }
+    .preset-card:hover, .preset-card.active { border-color: var(--accent); background: #0e1525; }
+    .preset-top { display: flex; justify-content: space-between; align-items: center; }
+    .preset-hz { font-family: monospace; font-size: 0.77rem; font-weight: 800; color: var(--accent); }
+    .preset-tag { font-size: 0.62rem; color: var(--gold); font-weight: 700; text-transform: uppercase; }
+    .preset-title { font-size: 0.83rem; font-weight: 700; color: #fff; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preset-sub { font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .add-panel { background: #0a0d14; border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; }
+    .add-panel h3 { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 0.55rem; }
+    .add-grid { display: grid; grid-template-columns: 110px 1fr 145px; gap: 0.5rem; margin-bottom: 0.5rem; }
+    @media (max-width: 600px) { .add-grid { grid-template-columns: 1fr; } }
+    input[type="text"], input[type="url"], select { width: 100%; background: #06080c; border: 1px solid var(--border); color: #fff; padding: 0.58rem 0.75rem; border-radius: 8px; font-size: 0.83rem; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); }
+    .add-bottom { display: flex; gap: 0.5rem; }
+    .btn-add { background: var(--green); color: #04130d; white-space: nowrap; }
+
+    .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 0.95rem; font-size: 0.72rem; color: var(--muted); flex-wrap: wrap; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="console">
+    <div class="header">
+      <div class="brand">
+        <img class="logo-img" src="data:image/jpeg;base64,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" alt="CL40 World Radio">
+        <div class="title-area">
+          <h1>CL40 WORLD RADIO — 2.3 GHz / FM GLOBAL RECEIVER</h1>
+          <p>Samir Libari (Chico Loco 40) • CL40 World, CL40 Production &amp; WR Beats Music Group</p>
+        </div>
+      </div>
+      <div class="on-air"><span class="dot"></span> 210+ COUNTRIES LIVE</div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-num">100,000+</div>
+        <div class="metric-lbl">Global FM/AM/DAB &amp; Web</div>
+      </div>
+      <div class="metric">
+        <div class="metric-num">15,400+</div>
+        <div class="metric-lbl">USA &amp; Americas</div>
+      </div>
+      <div class="metric">
+        <div class="metric-num">12,000+</div>
+        <div class="metric-lbl">Europe &amp; UK</div>
+      </div>
+      <div class="metric">
+        <div class="metric-num">1,200+</div>
+        <div class="metric-lbl">France &amp; Global</div>
+      </div>
+    </div>
+
+    <div class="tuner-display">
+      <div class="freq-row">
+        <div>
+          <span class="freq-val" id="freqDisplay">2.30</span><span class="freq-unit" id="freqUnit">GHz</span>
+        </div>
+        <div class="station-meta">
+          <div class="st-name" id="stationName">CL40 World Radio (Global Main)</div>
+          <div class="st-loc" id="stationStatus">Signal Ready • 2.3 GHz S-Band &amp; Global IP</div>
+        </div>
+      </div>
+
+      <div class="dial-wrap">
+        <input type="range" id="hzSlider" min="87.5" max="2400.0" step="0.1" value="2300.0">
+        <div class="scale-marks">
+          <span>87.5 MHz</span>
+          <span>96.0</span>
+          <span>104.8</span>
+          <span>108.0 MHz</span>
+          <span>1.2 GHz</span>
+          <span>2.3 GHz CL40</span>
+          <span>2.4 GHz</span>
+        </div>
+      </div>
+
+      <canvas id="spectrum" width="800" height="64"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-nav" onclick="prevChannel()">◀ PREV</button>
+      <button class="btn btn-play" id="playBtn" onclick="togglePlay()">▶ TUNE IN / PLAY</button>
+      <button class="btn btn-nav" onclick="nextChannel()">NEXT ▶</button>
+      <button class="btn btn-stop" onclick="stopStream()">■ STOP</button>
+      <button class="btn btn-noise active" id="staticBtn" onclick="toggleStatic()">RF Static: ON</button>
+    </div>
+
+    <div class="filter-row">
+      <input type="text" class="search-box" id="searchInput" placeholder="Search CNN, BBC, 2M, Radio 2M, Brazil, Latin, Science, News, Sport, USA, Asia..." oninput="renderPresets()" onkeydown="if(event.key==='Enter') searchLiveWorld()">
+      <button class="btn-dir" onclick="searchLiveWorld()">Search 100,000+ Live</button>
+    </div>
+
+    <div class="tabs-wrap">
+      <button class="pill active" onclick="setCat('ALL', this)">All World (210+)</button>
+      <button class="pill" onclick="setCat('Morocco', this)">Morocco</button>
+      <button class="pill" onclick="setCat('USA', this)">USA &amp; Canada</button>
+      <button class="pill" onclick="setCat('Latin', this)">Brazil &amp; Latin</button>
+      <button class="pill" onclick="setCat('Europe', this)">Europe &amp; UK</button>
+      <button class="pill" onclick="setCat('Africa', this)">Africa &amp; Middle East</button>
+      <button class="pill" onclick="setCat('Asia', this)">Asia &amp; Oceania</button>
+      <button class="pill" onclick="setCat('NewsPolitics', this)">News &amp; Politics</button>
+      <button class="pill" onclick="setCat('ScienceEarth', this)">Science, Earth &amp; Docs</button>
+      <button class="pill" onclick="setCat('Sport', this)">Sport</button>
+      <button class="pill" onclick="setCat('Music', this)">Music &amp; Hits</button>
+    </div>
+
+    <div class="presets" id="presetsGrid"></div>
+
+    <div class="add-panel">
+      <h3>Add Frequency &amp; Stream URL</h3>
+      <div class="add-grid">
+        <input type="text" id="newHz" placeholder="2.31 GHz / 105.5">
+        <input type="text" id="newName" placeholder="Station Name (e.g. CL40 Live Studio)">
+        <select id="newCat">
+          <option value="Morocco">Morocco</option>
+          <option value="USA">USA &amp; Canada</option>
+          <option value="Latin">Brazil &amp; Latin</option>
+          <option value="Europe">Europe &amp; UK</option>
+          <option value="Africa">Africa &amp; Middle East</option>
+          <option value="Asia">Asia &amp; Oceania</option>
+          <option value="NewsPolitics">News &amp; Politics</option>
+          <option value="ScienceEarth">Science, Earth &amp; Docs</option>
+          <option value="Sport">Sport</option>
+          <option value="Music">Music &amp; Hits</option>
+        </select>
+      </div>
+      <div class="add-bottom">
+        <input type="url" id="newUrl" placeholder="Paste stream URL (Icecast / Shoutcast / MP3 / AAC)...">
+        <button class="btn btn-add" onclick="addChannel()">+ Lock Hz</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>100,000+ Global FM/AM/DAB &amp; Web Channels • All 7 Continents</span>
+      <span>CL40 World Radio • International Broadcast Console</span>
+    </div>
+  </div>
+
+  <audio id="radioAudio" crossorigin="anonymous" preload="none"></audio>
+
+  <script>
+    const defaultChannels = [
+      { hz: 2300.0, label: "2.3 GHz",   name: "CL40 World Radio (Global Main)", sub: "Chico Loco 40 • 210+ Countries", cat: "Morocco", url: "http://s11.myradiostream.com:26998/stream" },
+      { hz: 2305.0, label: "2.305 GHz", name: "CL40 Global Podcast & Talk", sub: "Music, Culture & Rights Broadcast", cat: "NewsPolitics", url: "https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3" },
+
+      { hz: 93.1,   label: "93.1 MHz",  name: "Radio 2M Maroc", sub: "Casablanca • 2M National Radio & Music", cat: "Morocco", url: "https://cdnamd-hls-globecast.akamaized.net/live/ramdisk/radio_2m/hls_snrt_radio/index.m3u8" },
+      { hz: 91.2,   label: "91.2 MHz",  name: "Medi 1 Radio", sub: "Tanger • Morocco & Mediterranean", cat: "Morocco", url: "https://live.medi1.com/medi1" },
+      { hz: 98.4,   label: "98.4 MHz",  name: "Hit Radio Maroc", sub: "Rabat • Contemporary Hits", cat: "Morocco", url: "https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3" },
+      { hz: 101.6,  label: "101.6 MHz", name: "MFM Radio Maroc", sub: "Casablanca • National Network", cat: "Morocco", url: "https://mfm.ice.infomaniak.ch/mfm-128.mp3" },
+      { hz: 94.6,   label: "94.6 MHz",  name: "Chada FM Maroc", sub: "Casablanca • Arabic & Pop", cat: "Morocco", url: "https://chadafm.ice.infomaniak.ch/chadafm-high.mp3" },
+      { hz: 96.0,   label: "96.0 MHz",  name: "Radio Mars Sport", sub: "Morocco • Live Football & Sport", cat: "Sport", url: "https://radiomars.ice.infomaniak.ch/radiomars-128.mp3" },
+      { hz: 103.5,  label: "103.5 MHz", name: "Aswat Radio", sub: "Morocco • News & Society", cat: "Morocco", url: "https://aswat.ice.infomaniak.ch/aswat-high.mp3" },
+      { hz: 99.6,   label: "99.6 MHz",  name: "SNRT Al Idaâ Al Watania", sub: "Rabat • Moroccan National Radio", cat: "Morocco", url: "https://cdnamd-hls-globecast.akamaized.net/live/ramdisk/al_watania/hls_snrt_radio/index.m3u8" },
+
+      { hz: 95.5,   label: "95.5 MHz",  name: "CNN International Audio", sub: "Atlanta, USA • 24/7 World News & Politics", cat: "NewsPolitics", url: "https://tunein.streamguys1.com/cnn-new" },
+      { hz: 90.5,   label: "90.5 MHz",  name: "BBC World Service", sub: "London, UK • Global News, Politics & Docs", cat: "NewsPolitics", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service" },
+      { hz: 98.8,   label: "98.8 MHz",  name: "BBC Radio 1 UK", sub: "London, UK • Global Chart Hits", cat: "Music", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_radio_one" },
+      { hz: 92.4,   label: "92.4 MHz",  name: "BBC Radio 4 UK", sub: "London, UK • Science, Earth, History & Politics", cat: "ScienceEarth", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_radio_fourfm" },
+      { hz: 99.3,   label: "99.3 MHz",  name: "BBC Radio 5 Live Sport", sub: "Salford, UK • Premier League & World Sport", cat: "Sport", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_radio_five_live" },
+      { hz: 100.3,  label: "100.3 MHz", name: "Z100 New York (WHTZ)", sub: "New York, USA • #1 Hit Music", cat: "USA", url: "https://stream.revma.ihrhls.com/zc1481" },
+      { hz: 97.1,   label: "97.1 MHz",  name: "HOT 97 New York", sub: "New York, USA • Hip-Hop & R&B", cat: "USA", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WQHTFM.mp3" },
+      { hz: 105.1,  label: "105.1 MHz", name: "Power 105.1 New York", sub: "New York, USA • Hip-Hop & Culture", cat: "USA", url: "https://stream.revma.ihrhls.com/zc1481" },
+      { hz: 102.7,  label: "102.7 MHz", name: "KIIS FM Los Angeles", sub: "Los Angeles, USA • Top 40 Pop", cat: "USA", url: "https://stream.revma.ihrhls.com/zc185" },
+      { hz: 90.9,   label: "90.9 MHz",  name: "NPR News & Politics", sub: "Washington DC, USA • National Public Radio", cat: "NewsPolitics", url: "https://npr-ice.streamguys1.com/live.mp3" },
+      { hz: 91.5,   label: "91.5 MHz",  name: "NPR Science Friday & Earth", sub: "USA • Science, Nature & Discovery", cat: "ScienceEarth", url: "https://npr-ice.streamguys1.com/live.mp3" },
+      { hz: 98.7,   label: "98.7 MHz",  name: "ESPN Radio USA", sub: "New York, USA • NBA, NFL & Global Sport", cat: "Sport", url: "https://live.amperwave.net/direct/goodkarma-wepnfmmp3-ibc1" },
+      { hz: 101.0,  label: "101.0 MHz", name: "1010 WINS News New York", sub: "New York, USA • Breaking News & Politics", cat: "NewsPolitics", url: "https://live.amperwave.net/direct/audacy-winsamaac-imc" },
+      { hz: 88.5,   label: "88.5 MHz",  name: "WAMU 88.5 Washington DC", sub: "Washington DC • US Politics & World Affairs", cat: "NewsPolitics", url: "https://hd1.wamu.org/wamu-1" },
+      { hz: 90.3,   label: "90.3 MHz",  name: "KEXP 90.3 Seattle", sub: "Seattle, USA • World & Indie Music", cat: "Music", url: "https://kexp-mp3-128.streamguys1.com/kexp128.mp3" },
+      { hz: 99.1,   label: "99.1 MHz",  name: "CBC Radio One Toronto", sub: "Toronto, Canada • Canadian News & Science", cat: "USA", url: "https://cbcradiolive.akamaized.net/hls/live/2041057/ES_R1ETR/master.m3u8" },
+
+      { hz: 94.1,   label: "94.1 MHz",  name: "Rádio Globo Brasil", sub: "Rio de Janeiro, Brazil • Brazilian Hits & Talk", cat: "Latin", url: "https://26563.live.streamtheworld.com/RADIO_GLOBO_RJAAC.aac" },
+      { hz: 98.5,   label: "98.5 MHz",  name: "Jovem Pan FM São Paulo", sub: "São Paulo, Brazil • Pop, News & Football", cat: "Latin", url: "https://stream-151.zeno.fm/c45wbq2us3buv" },
+      { hz: 100.9,  label: "100.9 MHz", name: "Mix FM São Paulo", sub: "São Paulo, Brazil • #1 Youth & Pop Music", cat: "Latin", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac" },
+      { hz: 90.5,   label: "90.5 MHz",  name: "CBN Brasil News", sub: "Brazil • 24/7 Politics, Economy & Sport", cat: "Latin", url: "https://26563.live.streamtheworld.com/CBN_SPAAC.aac" },
+      { hz: 93.9,   label: "93.9 MHz",  name: "LOS40 España & Latin", sub: "Madrid / Latin America • Reggaeton & Pop", cat: "Latin", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3" },
+      { hz: 97.7,   label: "97.7 MHz",  name: "LOS40 Urban Latin", sub: "Spain & Latin America • Reggaeton & Trap", cat: "Music", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_URBAN.mp3" },
+      { hz: 105.4,  label: "105.4 MHz", name: "Cadena SER España", sub: "Madrid • Politics, News & LaLiga", cat: "Europe", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3" },
+      { hz: 92.5,   label: "92.5 MHz",  name: "Radio Marca España", sub: "Madrid • 24/7 Football & Sport", cat: "Sport", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOMARCA.mp3" },
+      { hz: 101.7,  label: "101.7 MHz", name: "W Radio México & Colombia", sub: "Mexico City / Bogotá • Latin News & Politics", cat: "Latin", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/WRADIOAAC.aac" },
+      { hz: 102.1,  label: "102.1 MHz", name: "Radio Mitre Argentina", sub: "Buenos Aires, Argentina • News & Football", cat: "Latin", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/AM790_56.mp3" },
+
+      { hz: 100.3,  label: "100.3 MHz", name: "NRJ France", sub: "Paris • Hit Music Only", cat: "Europe", url: "https://scdn.nrjaudio.fm/adwz2/fr/30001/mp3_128.mp3" },
+      { hz: 96.2,   label: "96.2 MHz",  name: "Skyrock FM France", sub: "Paris • #1 Rap & Hip-Hop", cat: "Europe", url: "https://icecast.skyrock.net/s/natio_mp3_128k" },
+      { hz: 87.8,   label: "87.8 MHz",  name: "France Inter", sub: "Paris • Politics, Science & Culture", cat: "ScienceEarth", url: "https://icecast.radiofrance.fr/franceinter-midfi.mp3" },
+      { hz: 94.2,   label: "94.2 MHz",  name: "France Culture (Science & Docs)", sub: "Paris • Science, Earth, Philosophy & History", cat: "ScienceEarth", url: "https://icecast.radiofrance.fr/franceculture-midfi.mp3" },
+      { hz: 104.3,  label: "104.3 MHz", name: "RMC Sport France", sub: "Paris • Live Football & Champions League", cat: "Sport", url: "https://audio.bfmtv.com/rmcradio_128.mp3" },
+      { hz: 101.1,  label: "101.1 MHz", name: "1LIVE WDR Germany", sub: "Cologne, Germany • Pop & Hip-Hop", cat: "Europe", url: "https://wdr-1live-live.icecastssl.wdr.de/wdr/1live/live/mp3/128/stream.mp3" },
+      { hz: 106.2,  label: "106.2 MHz", name: "RTL 102.5 Italy", sub: "Milan, Italy • Italian Hits & News", cat: "Europe", url: "https://streamingv2.shoutcast.com/rtl-1025" },
+
+      { hz: 88.2,   label: "88.2 MHz",  name: "RFI Afrique", sub: "Pan-African News, Politics & Music", cat: "Africa", url: "https://rfiafrique64k.ice.infomaniak.ch/rfiafrique-64.mp3" },
+      { hz: 99.1,   label: "99.1 MHz",  name: "Africa N°1", sub: "Pan-African Hits & Culture", cat: "Africa", url: "https://african1paris.ice.infomaniak.ch/african1paris-128.mp3" },
+      { hz: 106.8,  label: "106.8 MHz", name: "Al Jazeera Audio", sub: "Doha • Middle East & World Politics", cat: "Africa", url: "https://live-hls-audio-web-aja.getaj.net/AJA/01.m3u8" },
+      { hz: 97.4,   label: "97.4 MHz",  name: "Monte Carlo Doualiya", sub: "Paris / MENA • Arabic World News & Music", cat: "Africa", url: "https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3" },
+
+      { hz: 89.7,   label: "89.7 MHz",  name: "NHK World Radio Japan", sub: "Tokyo, Japan • Asian News, Science & Culture", cat: "Asia", url: "https://nhkworld.webcdn.stream.ne.jp/www11/radiojapan/all/263943/live.m3u8" },
+      { hz: 104.6,  label: "104.6 MHz", name: "ABC Radio Australia", sub: "Melbourne, Australia • Pacific News & Science", cat: "Asia", url: "https://live-radio01.mediahubaustralia.com/RAEW/mp3/" },
+      { hz: 93.8,   label: "93.8 MHz",  name: "CNA 938 Singapore", sub: "Singapore • Asian Business, Tech & News", cat: "Asia", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/938NOW.mp3" },
+      { hz: 95.0,   label: "95.0 MHz",  name: "Radio Paradise Global", sub: "California • World Music & Eclectic Mix", cat: "Music", url: "https://stream.radioparadise.com/aac-128" },
+      { hz: 93.2,   label: "93.2 MHz",  name: "SomaFM Deep Space One", sub: "San Francisco • Space, Science & Ambient", cat: "ScienceEarth", url: "https://ice1.somafm.com/deepspaceone-128-mp3" }
+    ];
+
+    let channels = JSON.parse(localStorage.getItem("cl40_world_100k_v5")) || defaultChannels;
+    let currentChannel = channels[0];
+    let activeCat = "ALL";
+    let isPlaying = false;
+    let staticEnabled = true;
+
+    const audio = document.getElementById("radioAudio");
+    const slider = document.getElementById("hzSlider");
+    const freqDisplay = document.getElementById("freqDisplay");
+    const freqUnit = document.getElementById("freqUnit");
+    const stationName = document.getElementById("stationName");
+    const stationStatus = document.getElementById("stationStatus");
+    const playBtn = document.getElementById("playBtn");
+    const staticBtn = document.getElementById("staticBtn");
+    const presetsGrid = document.getElementById("presetsGrid");
+
+    let audioCtx, analyser, sourceNode, staticTimeout;
+
+    function fmtFreq(val) {
+      if (val >= 1000) return { n: (val / 1000).toFixed(2), u: "GHz" };
+      return { n: val.toFixed(1), u: "MHz FM" };
+    }
+
+    function initAudioEngine() {
+      if (audioCtx) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      try {
+        sourceNode = audioCtx.createMediaElementSource(audio);
+        sourceNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } catch (e) {}
+      drawSpectrum();
+    }
+
+    function playTuningStatic() {
+      if (!staticEnabled) return;
+      initAudioEngine();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const bufferSize = audioCtx.sampleRate * 0.14;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.04;
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1800;
+      noise.connect(filter);
+      filter.connect(audioCtx.destination);
+      noise.start();
+    }
+
+    function drawSpectrum() {
+      const canvas = document.getElementById("spectrum");
+      const ctx = canvas.getContext("2d");
+      const bufferLength = analyser ? analyser.frequencyBinCount : 64;
+      const dataArray = new Uint8Array(bufferLength);
+
+      function renderFrame() {
+        requestAnimationFrame(renderFrame);
+        ctx.fillStyle = "#090c12";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (analyser && isPlaying) analyser.getByteFrequencyData(dataArray);
+        const barWidth = (canvas.width / bufferLength) * 1.4;
+        let x = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          const val = isPlaying ? (dataArray[i] || 12) : 4;
+          const barHeight = (val / 255) * canvas.height;
+          ctx.fillStyle = i % 2 === 0 ? "#38bdf8" : "#10b981";
+          ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
+          x += barWidth;
+        }
+      }
+      renderFrame();
+    }
+
+    function getFilteredChannels() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      return channels
+        .filter(ch => activeCat === "ALL" || ch.cat === activeCat)
+        .filter(ch => !q || ch.name.toLowerCase().includes(q) || ch.sub.toLowerCase().includes(q) || ch.label.toLowerCase().includes(q));
+    }
+
+    function setCat(cat, btn) {
+      activeCat = cat;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderPresets();
+    }
+
+    function renderPresets() {
+      const list = getFilteredChannels();
+      presetsGrid.innerHTML = "";
+      list.forEach((ch) => {
+        const btn = document.createElement("button");
+        btn.className = "preset-card" + (currentChannel && currentChannel.name === ch.name ? " active" : "");
+        btn.innerHTML = `<div class="preset-top">
+                           <span class="preset-hz">${ch.label}</span>
+                           <span class="preset-tag">${ch.cat}</span>
+                         </div>
+                         <div class="preset-title">${ch.name}</div>
+                         <div class="preset-sub">${ch.sub}</div>`;
+        btn.onclick = () => selectChannel(ch);
+        presetsGrid.appendChild(btn);
+      });
+    }
+
+    function selectChannel(ch) {
+      currentChannel = ch;
+      slider.value = ch.hz;
+      const f = fmtFreq(ch.hz);
+      freqDisplay.textContent = f.n;
+      freqUnit.textContent = f.u;
+      stationName.textContent = ch.name;
+      renderPresets();
+      startStream();
+    }
+
+    function nextChannel() {
+      const list = getFilteredChannels();
+      if (!list.length) return;
+      const idx = list.findIndex(c => currentChannel && c.name === currentChannel.name);
+      selectChannel(list[(idx + 1) % list.length]);
+    }
+
+    function prevChannel() {
+      const list = getFilteredChannels();
+      if (!list.length) return;
+      const idx = list.findIndex(c => currentChannel && c.name === currentChannel.name);
+      selectChannel(list[(idx - 1 + list.length) % list.length]);
+    }
+
+    function startStream() {
+      if (!currentChannel || !currentChannel.url) return;
+      initAudioEngine();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      playTuningStatic();
+      stationStatus.textContent = "Connecting to " + currentChannel.label + "...";
+      audio.src = currentChannel.url;
+      audio.play().then(() => {
+        isPlaying = true;
+        playBtn.textContent = "❚❚ LIVE ON AIR";
+        stationStatus.textContent = "Signal Locked • " + currentChannel.label + " Stereo";
+      }).catch(() => {
+        isPlaying = false;
+        playBtn.textContent = "▶ TUNE IN / PLAY";
+        stationStatus.textContent = "Stream Offline / Blocked by Browser Mixed-Content";
+      });
+    }
+
+    function togglePlay() {
+      if (isPlaying) stopStream();
+      else startStream();
+    }
+
+    function stopStream() {
+      audio.pause();
+      audio.src = "";
+      isPlaying = false;
+      playBtn.textContent = "▶ TUNE IN / PLAY";
+      stationStatus.textContent = "Standby • " + freqDisplay.textContent + " " + freqUnit.textContent;
+    }
+
+    function toggleStatic() {
+      staticEnabled = !staticEnabled;
+      staticBtn.textContent = "RF Static: " + (staticEnabled ? "ON" : "OFF");
+      staticBtn.classList.toggle("active", staticEnabled);
+    }
+
+    slider.addEventListener("input", () => {
+      const val = parseFloat(slider.value);
+      const f = fmtFreq(val);
+      freqDisplay.textContent = f.n;
+      freqUnit.textContent = f.u;
+      clearTimeout(staticTimeout);
+      staticTimeout = setTimeout(playTuningStatic, 60);
+
+      const match = channels.find(c => Math.abs(c.hz - val) <= 0.35);
+      if (match) {
+        if (!currentChannel || currentChannel.name !== match.name) selectChannel(match);
+      } else {
+        currentChannel = null;
+        stationName.textContent = "Open Frequency — " + f.n + " " + f.u;
+        stationStatus.textContent = "No locked station on this frequency";
+        renderPresets();
+      }
+    });
+
+    function addChannel() {
+      const rawHz = document.getElementById("newHz").value.trim();
+      const name = document.getElementById("newName").value.trim();
+      const cat = document.getElementById("newCat").value;
+      const url = document.getElementById("newUrl").value.trim();
+      if (!name || !url) return;
+
+      let numHz = 2310.0;
+      let label = rawHz || "2.31 GHz";
+      if (rawHz.toLowerCase().includes("ghz")) {
+        numHz = parseFloat(rawHz) * 1000 || 2310.0;
+      } else if (parseFloat(rawHz)) {
+        const parsed = parseFloat(rawHz);
+        numHz = parsed < 10 ? parsed * 1000 : parsed;
+        label = numHz >= 1000 ? (numHz / 1000).toFixed(2) + " GHz" : numHz.toFixed(1) + " MHz";
+      }
+
+      const added = { hz: numHz, label, name, sub: "Custom Studio Broadcast", cat, url };
+      channels.unshift(added);
+      localStorage.setItem("cl40_world_100k_v5", JSON.stringify(channels));
+      document.getElementById("newHz").value = "";
+      document.getElementById("newName").value = "";
+      document.getElementById("newUrl").value = "";
+      selectChannel(added);
+    }
+
+    async function searchLiveWorld() {
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      stationStatus.textContent = "Scanning 100,000+ global stations for '" + q + "'...";
+      try {
+        const res = await fetch(`https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(q)}&limit=25&hidebroken=true&order=clickcount&reverse=true`);
+        const data = await res.json();
+        if (!data.length) {
+          stationStatus.textContent = "No external stations found for '" + q + "'";
+          return;
+        }
+        data.forEach((st, i) => {
+          const freq = (2310 + i * 1.2);
+          const item = {
+            hz: freq,
+            label: (freq / 1000).toFixed(2) + " GHz",
+            name: st.name.trim(),
+            sub: (st.country || "Global") + " • " + (st.tags ? st.tags.split(",")[0] : "Live"),
+            cat: "USA",
+            url: st.url_resolved || st.url
+          };
+          if (!channels.some(c => c.name === item.name)) {
+            channels.unshift(item);
+          }
+        });
+        activeCat = "ALL";
+        document.querySelectorAll(".pill").forEach((p, idx) => p.classList.toggle("active", idx === 0));
+        renderPresets();
+        stationStatus.textContent = "Loaded " + data.length + " live stations for '" + q + "'";
+      } catch (e) {
+        stationStatus.textContent = "Directory offline — using built-in global stations";
+      }
+    }
+
+    renderPresets();
+  </script>
+</body>
+</html>
